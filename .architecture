@@ -168,7 +168,8 @@ The host boundary validates before any upload or kernel launch:
 - each label is either in [0, column_count) or equals ignore_index;
 - every logit is finite (NaN and +/-Inf are rejected);
 - ignored row count is at most row_count - 1;
-- iteration and trial counts are positive and bounded;
+- warmup_iterations is in [0, 1000], measured_iterations is in [1, 10000],
+  and trial_count is in [1, 100];
 - dimensions and counts fit the index type used by the kernels.
 
 The CLI validates strings and integer conversions before constructing options.

@@ -1,21 +1,30 @@
 # Test Break Evidence
 
 Date: 2026-12-20
-Scope: CPU-only foundation tests. GPU tests have not been written yet.
+Scope: CPU-only foundation and CLI parser tests. GPU tests have not been
+written yet.
 Rule: a test is only accepted after it fails when the production code is
 deliberately broken. Mutations were applied to a temporary copy of the
 repository; the working tree was not modified.
 
 ## Unmutated baseline
 
-Compiled with GCC 13.3.0, C++17, `-O2 -Wall -Wextra -Wpedantic -Werror`.
+Configured with:
+
+    cmake -S . -B build/cmake-cpu -DCROSS_ENTROPY_ENABLE_CUDA=OFF
+    cmake --build build/cmake-cpu -j
+    ctest --test-dir build/cmake-cpu --output-on-failure
+
+Compiler: GCC 13.3.0, C++17, warnings as errors. Result: 6 of 6 CTest tests
+pass (four CPU suites plus the architecture and hygiene checks).
 
     [OK] cpu_reference_test: 27 checks passed
     [OK] errors_test: 11 checks passed
     [OK] kernel_variant_test: 10 checks passed
+    [OK] cli_test: 106 checks passed
 
-The same three suites pass under ASan and UBSan with
-`-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer`.
+The same suites pass under ASan and UBSan with
+`-DCROSS_ENTROPY_CPU_SANITIZERS=ON`; CTest reports 6 of 6 passing.
 
 ## Mutation results
 
@@ -36,6 +45,14 @@ code.
 | Drop the context from the error message | errors_test | fails: message no longer contains "row_count must be positive, got 0" |
 | Rename block_online in the kernel name function | kernel_variant_test | fails: expected [block_online] got [online] |
 | Accept the uppercase "Naive" kernel name | kernel_variant_test | fails: parse_kernel_variant("Naive") must not have a value |
+| Change the default kernel to block_two_pass | cli_test | fails: expected kernel [2] got [1] |
+| Change the default verify mode to off | cli_test | fails: options.verify_enabled is false |
+| Remove the logit-count product check | cli_test | fails: parse_benchmark_options must throw is false |
+| Remove the ignored-rows upper bound | cli_test | fails: parse_benchmark_options must throw is false |
+| Allow row_count zero in the numeric parser | cli_test | fails: error context no longer names --rows; the later ignored-rows error is reported |
+| Allow an empty CSV path | cli_test | fails: parse_benchmark_options must throw is false |
+| Throw invalid_argument for an unsupported kernel | cli_test | fails: expected error code [6] got [2] |
+| Allow ignore_index outside int32 range | cli_test | fails: parse_benchmark_options must throw is false |
 
 Two preliminary mutations were discarded because they failed to compile under
 `-Werror` (an unused variable and an unused parameter). They are not counted as
