@@ -1,0 +1,304 @@
+# Architecture
+
+project: cross-entropy-cuda
+mode: greenfield
+provenance: new repository; no upstream code, no vendored source, no fork
+fork_of: none
+domain: GPU/kernel (primary), ML/AI (secondary)
+license: to be confirmed by the owner before publication
+primary_toolchain: C++17 host code, CUDA C++17 device code, CMake 3.28, GCC 13.3
+target_device: NVIDIA GPU available through a free remote notebook provider;
+  exact device, driver, CUDA toolkit and compute capability are recorded in
+  toolchain.txt after the access probe
+composition_root: host_api/main.cpp
+architecture_check_command: python3 scripts/check_architecture.py
+test_command: ctest --test-dir build --output-on-failure
+benchmark_command: ./build/cross_entropy_bench [options]
+known_tolerance: see "Numerics" below
+status: phase 0; remote GPU access and Nsight counter permission are not yet verified
+
+## Scope
+
+This repository implements a fused softmax cross-entropy forward operator in
+CUDA for rows of logits, the loss operation used when training language models.
+The input is a row-major float32 logits matrix with row_count rows and
+column_count columns, plus one int32 label per row. The operator computes, for
+each valid row:
+
+    loss[row] = log(sum(exp(logits[row, j]))) - logits[row, label[row]]
+
+The host API reduces valid row losses to a mean loss in double precision.
+Rows whose label equals ignore_index are skipped. A call with zero valid rows is
+an input error, not a silently returned zero. The row-wise GPU output is
+float32 for the first milestone.
+
+The project is an optimization ladder, not a wrapper around PyTorch or a
+general-purpose library. PyTorch is an optional correctness and performance
+baseline and is never a runtime dependency of the C++ binary.
+
+The intended variants are:
+
+- naive: one thread per row, serial scan, stable online logsumexp;
+- block_two_pass: one thread block per row, max pass then exponential-sum pass;
+- block_online: one thread block per row, stable online logsumexp, warp-shuffle
+  and shared-memory reduction;
+- block_online_vec4: block_online with vectorized loads and tail handling;
+- split_row: multiple blocks per row for long rows and small batches.
+
+Only variants that have passed correctness tests may be named in a benchmark
+result. The dispatch layer records which variants exist at the current commit.
+
+## Layer map
+
+The production layers and their dependency direction are:
+
+    host_api/    CLI parsing, orchestration, formatting. Depends on dispatch,
+                 memory and driver. Contains no kernel arithmetic.
+    dispatch/    Kernel selection, launch geometry and stream dispatch. Depends
+                 on kernels and driver. Contains no data ownership.
+    kernels/     CUDA device code and its pure declarations. Depends only on
+                 CUDA headers and kernel interface headers.
+    memory/      Device and host buffer ownership, allocation and transfers.
+                 Depends on driver. Contains no policy.
+    driver/      CUDA runtime wrappers, typed errors, device queries, streams
+                 and events. Depends only on the C++ standard library and CUDA
+                 runtime headers.
+
+supporting directories:
+
+    tests/       Test executables, mirroring the production tree, plus tests/
+                 reference/ for the double-precision CPU oracle.
+    scripts/     Architecture, text-hygiene, remote-run and benchmark scripts.
+                 Not compiled into the binary.
+    docs/        Optimization log, test-break evidence, numerical analysis and
+                 experiment notes.
+    results/     Committed CSV and text outputs from named commits. Large raw
+                 profiler files belong in ignored results/raw/.
+
+Rules enforced by scripts/check_architecture.py:
+
+- No production layer may include a layer above it.
+- Same-layer includes are permitted only through header files, which are the
+  designated interface modules. A source file must not include another source
+  file.
+- No cycles between production modules.
+- tests/ may include any production layer; production layers may not include
+  tests/.
+- scripts/ and docs/ are not imported by production code.
+- The architecture check runs in the default CTest suite.
+
+The canonical layer map in the house standard is adapted only in these ways:
+the CPU oracle lives under tests/reference/ because it is a test artifact, and
+supporting directories are listed above. Both adaptations are recorded in the
+assumption ledger.
+
+## Interfaces and ownership
+
+The public boundary of each layer is its header files:
+
+- driver/errors.hpp: ErrorCode and CrossEntropyError.
+- driver/cuda_support.hpp: device query, checked runtime calls, CudaStream,
+  CudaEvent.
+- memory/device_buffer.hpp: owned device allocations and host-to-device and
+  device-to-host transfers.
+- kernels/kernels.hpp: kernel entry points and kernel argument contracts.
+- dispatch/dispatch.hpp: KernelVariant, DispatchOptions, dispatch_forward.
+- host_api/benchmark_options.hpp: validated options shared by CLI and runner.
+- host_api/cli.hpp: parse_benchmark_options.
+- host_api/benchmark_runner.hpp: run_benchmark.
+
+Ownership:
+
+- DeviceBuffer owns its cudaMalloc allocation and frees it in the destructor.
+  It is move-only; copies are deleted.
+- Host input vectors are owned by the caller of the host API. The runner owns
+  its generated input vectors and passes non-owning spans to the reference.
+- The device logits buffer, label buffer and row-loss buffer are allocated once
+  per benchmark shape and reused across timed iterations.
+- A kernel receives raw device pointers and dimensions under the precondition
+  that the host API validated the dimensions and labels. Kernels never
+  allocate, free, read files, or touch the host.
+
+## Concurrency and determinism
+
+One host thread issues work to one explicit CUDA stream. Input transfer and
+kernel execution are ordered on that stream. There are no atomics in the first
+milestone, so each row has a fixed reduction tree and the row-loss result is
+deterministic for a fixed GPU, launch geometry and input. The final scalar mean
+is reduced in fixed row order on the host in double precision.
+
+The kernel reduction is a block-level tree: per-thread online state, warp
+shuffle reduction, then one shared-memory array of per-warp states. The merge
+is associative in exact arithmetic but not in floating point; the reduction
+order is fixed by thread and warp index and is documented in the kernel.
+
+The benchmark synchronizes once at the end of a timed batch, not after every
+launch. Correctness checks synchronize before copying row losses to the host.
+
+## Numerics
+
+- Input logits are float32. Labels are int32. Row-loss output is float32.
+- GPU accumulation is float32 inside the online state and reductions. The CPU
+  reference computes the same definition in double precision.
+- The host mean is accumulated in double precision over valid rows in row order.
+- exp and log use the device library functions unless a variant explicitly
+  documents a faster approximation and its measured error.
+- Finite inputs are the performance contract. NaN, +Inf, -Inf, -0.0, subnormal
+  inputs and ignored rows have explicit tests. Non-finite inputs must not cause
+  out-of-bounds access; their numeric result follows the documented reference
+  behavior and may be NaN or infinite.
+- Every floating-point test tolerance has a source recorded in the test and in
+  docs/numerical-analysis.md. A tolerance may not be changed merely because a
+  test fails. The provisional policy is an absolute and relative tolerance for
+  float32 reductions; the final values are fixed before performance claims.
+
+## Input validation
+
+The host boundary validates before any upload or kernel launch:
+
+- row_count is in [1, 1048576];
+- column_count is in [1, 67108864];
+- row_count * column_count is computed with overflow checks and is at most
+  1073741824 elements (four GiB of float32 logits);
+- label_count equals row_count;
+- each label is either in [0, column_count) or equals ignore_index;
+- ignored row count is at most row_count - 1;
+- iteration and trial counts are positive and bounded;
+- dimensions and counts fit the index type used by the kernels.
+
+The CLI validates strings and integer conversions before constructing options.
+A failure names the option, value and accepted range. Out-of-range labels are
+rejected at the boundary; kernels do not add a per-element label bounds branch.
+
+Empty, missing, malformed and out-of-range inputs take distinct error paths.
+There is no network input, file parser, deserializer or untrusted binary format
+in this milestone. The CLI's argument parser receives bounded deterministic
+fuzz-style tests; a full file-format fuzzer is not applicable yet.
+
+## Errors and exit codes
+
+All operational errors are represented by ErrorCode and CrossEntropyError. The
+error carries an operation, optional identifier and context. Diagnostics never
+include credentials, device contents or a raw stack trace. The CLI prints a
+single actionable line and returns a distinct exit code.
+
+    0  success
+    2  invalid command-line argument or input configuration
+    3  CUDA runtime, device or allocation error
+    4  correctness verification mismatch
+    5  no valid rows after ignore_index
+    6  unsupported kernel variant
+
+The README repeats this table. Errors from device code are checked after every
+launch in debug and correctness paths; timed benchmark loops check the launch
+state at the end of the batch so per-launch error checks do not dominate the
+measurement. A failed launch invalidates the trial and is reported, never
+silently discarded.
+
+## Build and configuration
+
+Build system: CMake with a top-level CMakeLists.txt, C++17 for host code and
+CUDA C++17 for device code. External runtime dependencies are limited to the
+standard C++ library, the CUDA runtime and the C math library.
+
+Compile-time option:
+
+- CROSS_ENTROPY_ENABLE_CUDA: ON by default. When ON, CMake requires
+  CUDAToolkit and builds the GPU layers. When OFF, only the CPU oracle and pure
+  host parser tests are built. Both configurations are exercised. The option
+  does not disable any input validation.
+
+The CUDA architecture is explicit; auto-detection is not used for reported
+results. The first target is the compute capability reported by the GPU probe.
+The selected architecture, CUDA toolkit and compiler versions are written to
+toolchain.txt. There are no runtime environment-variable flags.
+
+## Benchmark protocol
+
+- Input seed, row_count, column_count, kernel variant, warmup iterations,
+  measured iterations and trial count are explicit and logged.
+- Inputs are generated once on the host with a deterministic seed, validated,
+  uploaded once, and reused for every timed launch.
+- Timed region: CUDA-event interval around a batch of measured kernel launches
+  on the explicit stream. Input generation, host validation, host-to-device
+  transfer, verification and host mean reduction are outside the kernel timing.
+  A separate end-to-end timing may be reported, clearly named.
+- Warmup launches complete before the timed batch. The batch is synchronized
+  after the closing event.
+- Trials are independent; the report includes median, minimum and maximum
+  kernel time per launch. No single-run best value is used as the headline.
+- Logical bandwidth is minimum required logits bytes divided by median kernel
+  time, reported as GB/s with the formula in the README. Actual DRAM traffic
+  comes from Nsight when available.
+- Representative shapes include small correctness shapes and LLM-sized
+  vocabularies such as 32000, 50257 and 128256 columns. Shapes that expose
+  unaligned rows and long-row parallelism are included.
+- A benchmark regression gate compares the median time for the pinned shape and
+  GPU against the recorded baseline. A regression above ten percent fails the
+  benchmark check; the exact baseline and command are recorded with the results.
+
+## Testing
+
+Tests mirror production modules:
+
+    tests/reference/       CPU oracle and its numerical properties
+    tests/host_api/        CLI parsing and end-to-end CLI behavior
+    tests/kernels/         every kernel variant against the oracle
+    tests/dispatch/        variant selection, launch configuration, errors
+    tests/memory/          ownership, transfer and failure behavior
+    tests/driver/          device query, errors, stream and event behavior
+
+Required categories:
+
+- unit tests for parsing, reference math, buffers and driver wrappers;
+- differential tests: every GPU variant against the double-precision CPU
+  reference, including unaligned shapes, small odd shapes and ignored labels;
+- numerical tests for NaN, +/-Inf, -0.0, subnormals, large finite logits,
+  uniform logits, cancellation-prone logits and all-ignored input;
+- error-path tests with asserted error code and context for every input error;
+- bounded deterministic fuzz-style tests for the CLI argument parser;
+- hardware-in-the-loop tests on the remote NVIDIA GPU, not only CPU builds;
+- deterministic repeated-launch tests and compute-sanitizer memcheck/racecheck;
+- host ASan and UBSan runs for CPU-only targets;
+- benchmark regression checks as specified above.
+
+Tests are verified by breaking the code under test and observing the expected
+failure. Evidence is recorded in docs/test-break-evidence.md before a test is
+reported as complete. A test that cannot fail is removed or rewritten. Coverage
+is not used as evidence of quality.
+
+## Profiling and observability
+
+The benchmark prints shape, variant, device, launch geometry, verification
+error, timing summary and logical bandwidth with units. Results are saved as CSV
+and accompanied by commit, hardware, driver, CUDA toolkit and command.
+
+Nsight Compute is used only if the remote GPU grants performance-counter
+permission. The project records the exact error if it does not. Nsight Systems
+timeline data and CUDA-event timings remain usable without counter permission.
+Profiler claims must name the metric, the GPU and the command that produced it.
+Raw profiler captures are not committed; small CSV summaries are.
+
+## Security and critical actions
+
+There is no network service, account, secret, persistence or user data in the
+product. The only external credential is the user's Kaggle/Colab login, which
+must stay outside the repository and is never printed. No benchmark deletes
+files, changes system configuration or spends money; only explicitly free
+remote GPUs are permitted. If a remote action would consume paid resources or
+change credentials, stop and ask the owner.
+
+## References and attribution
+
+The repository is written from first principles. Public references used for
+verification and comparison are recorded in docs/references.md. General
+techniques such as online softmax and warp reductions are attributed where
+used; no source code is copied without a license record. The CPU oracle is
+written in tests/reference/ and is not a vendor implementation.
+
+## Change procedure
+
+Changes to the layer map, benchmark protocol, tolerance policy, target hardware
+or toolchain require an update to this file and an entry in
+.project-init-assumptions.md. Performance claims require the command, commit,
+device and raw result file that produced them.
