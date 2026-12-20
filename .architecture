@@ -107,6 +107,8 @@ The public boundary of each layer is its header files:
 - dispatch/dispatch.hpp: KernelVariant, DispatchOptions, dispatch_forward.
 - host_api/benchmark_options.hpp: validated options shared by CLI and runner.
 - host_api/cli.hpp: parse_benchmark_options.
+- host_api/benchmark_input.hpp: deterministic benchmark input generation,
+  valid-row counting and boundary validation.
 - host_api/benchmark_runner.hpp: run_benchmark.
 
 Ownership:
@@ -227,6 +229,11 @@ toolchain.txt. There are no runtime environment-variable flags.
   measured iterations and trial count are explicit and logged.
 - Inputs are generated once on the host with a deterministic seed, validated,
   uploaded once, and reused for every timed launch.
+- The default generator is SplitMix64. Logits are finite float32 values in
+  [-4, 4) with 24 bits of uniform resolution. Labels come from the same stream;
+  the first ignored_rows labels equal ignore_index, and a generated label that
+  would collide with an in-range ignore_index is shifted to the next column.
+  Reusing the same seed and options gives identical input vectors.
 - Timed region: CUDA-event interval around a batch of measured kernel launches
   on the explicit stream. Input generation, host validation, host-to-device
   transfer, verification and host mean reduction are outside the kernel timing.

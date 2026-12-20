@@ -72,6 +72,14 @@ target_link_libraries(
         cross_entropy_warnings
 )
 
+add_library(cross_entropy_input STATIC host_api/benchmark_input.cpp)
+target_link_libraries(
+    cross_entropy_input
+    PUBLIC
+        cross_entropy_errors
+        cross_entropy_warnings
+)
+
 if(CROSS_ENTROPY_CPU_SANITIZERS)
     target_compile_options(
         cross_entropy_errors
@@ -119,6 +127,19 @@ if(BUILD_TESTING)
     target_link_libraries(cli_test PRIVATE cross_entropy_cli)
     add_test(NAME cli_test COMMAND cli_test)
     set_tests_properties(cli_test PROPERTIES LABELS "cpu;unit")
+
+    add_executable(
+        benchmark_input_test
+        tests/host_api/benchmark_input_test.cpp
+    )
+    target_link_libraries(
+        benchmark_input_test
+        PRIVATE
+            cross_entropy_input
+            cross_entropy_cli
+    )
+    add_test(NAME benchmark_input_test COMMAND benchmark_input_test)
+    set_tests_properties(benchmark_input_test PROPERTIES LABELS "cpu;unit")
 
     add_test(
         NAME architecture_check
