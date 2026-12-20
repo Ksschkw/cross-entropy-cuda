@@ -1,14 +1,14 @@
 # Preflight GPU Access Task
 
-Use this prompt only after the exposed Kaggle token has been revoked and a new
-token is stored securely outside the repository. Never include the token in a
-chat message or an agent prompt.
+Use this prompt after the exposed Kaggle token has been revoked and a new token
+is stored securely outside the repository. Never include the token in a chat
+message or an agent prompt.
 
 ```text
 Preflight task: establish free remote NVIDIA GPU access and probe the CUDA
 toolchain and Nsight counter permission.
 
-Workspace: /home/ksschkw/kss/gpueng
+Workspace: /home/ksschkw/kss/gpueng/cross-entropy-cuda
 
 Read first:
 - /home/ksschkw/kss/gpueng/house-standard-sys.md
@@ -41,16 +41,20 @@ Non-negotiables:
   command and output. Do not hide failed attempts or silently retry.
 - Do not install NVIDIA drivers.
 - No emojis or non-ASCII characters in files you create.
+- The Kaggle CLI 2.2.5 is already installed through pipx, with its binary at
+  /home/ksschkw/.local/bin/kaggle. Verify that command and version; do not
+  reinstall it unless the existing installation fails.
 
 Tasks:
 1. Report the local environment: uname, whether nvcc and nvidia-smi are present
    (expect them absent), g++ and cmake versions, whether the Kaggle CLI is
    installed and its version, and which credential path exists with its
    permissions. Do not display credential contents.
-2. If the Kaggle CLI is missing, install the current official CLI into a
-   user-local virtualenv under ~/.venvs/kaggle, pin the installed version, and
-   report it. Confirm authentication with a read-only Kaggle command such as
-   'kaggle kernels list -m'. Do not create a repository or change the project.
+2. Confirm the Kaggle CLI version and authentication with a read-only command
+   that requires the authenticated account, such as 'kaggle kernels list -m'.
+   If the installed CLI is missing or cannot authenticate, report the exact
+   error; do not reinstall over it without saying why. Do not create a
+   repository or change the project.
 3. If credentials are missing, or Kaggle says the account needs phone
    verification or does not allow GPU use, stop and report the exact human
    setup steps. Do not bypass this.
