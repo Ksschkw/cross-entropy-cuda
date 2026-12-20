@@ -11,7 +11,7 @@
 #include "driver/cuda_support.hpp"
 #include "driver/errors.hpp"
 #include "memory/device_buffer.hpp"
-#include "tests/reference/cpu_reference.hpp"
+#include "reference/cpu_reference.hpp"
 #include "tests/support/test_harness.hpp"
 
 namespace {
@@ -127,8 +127,8 @@ void run_case_for_variant(
     using cross_entropy::ForwardOptions;
     using cross_entropy::dispatch_forward;
     using cross_entropy::kernel_variant_name;
-    using cross_entropy::test::CpuReferenceResult;
-    using cross_entropy::test::compute_cpu_reference;
+    using cross_entropy::CpuReferenceResult;
+    using cross_entropy::compute_cpu_reference;
 
     const CpuReferenceResult reference = compute_cpu_reference(
         test_case.logits,

@@ -177,7 +177,7 @@ LaunchGeometry select_forward_launch_geometry(
     };
 }
 
-LaunchGeometry dispatch_forward(const ForwardOptions& options) {
+LaunchGeometry dispatch_forward_for_batch(const ForwardOptions& options) {
     validate_positive_dimensions(options.row_count, options.column_count);
     validate_pointers(options);
     const LaunchGeometry geometry =
@@ -227,9 +227,17 @@ LaunchGeometry dispatch_forward(const ForwardOptions& options) {
             );
             break;
         default:
-            throw_unsupported_variant("dispatch_forward", options.variant);
+            throw_unsupported_variant(
+                "dispatch_forward_for_batch",
+                options.variant
+            );
     }
 
+    return geometry;
+}
+
+LaunchGeometry dispatch_forward(const ForwardOptions& options) {
+    const LaunchGeometry geometry = dispatch_forward_for_batch(options);
     std::ostringstream context;
     context << "variant=" << kernel_variant_name(options.variant)
             << " rows=" << options.row_count

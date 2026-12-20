@@ -1,4 +1,4 @@
-#include "tests/reference/cpu_reference.hpp"
+#include "reference/cpu_reference.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -10,10 +10,10 @@
 
 namespace {
 
+using cross_entropy::CpuReferenceResult;
 using cross_entropy::ErrorCode;
-using cross_entropy::test::CpuReferenceResult;
+using cross_entropy::compute_cpu_reference;
 using cross_entropy::test::TestRunner;
-using cross_entropy::test::compute_cpu_reference;
 
 constexpr double reference_tolerance = 1.0e-12;
 const char* const reference_tolerance_reason =

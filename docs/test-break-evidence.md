@@ -132,10 +132,60 @@ bytes. The final restored source tree SHA-256 matched the unmutated extraction
 | Remove `- row_maximum` in `block_two_pass_forward_kernel` exponential sum | `kernels/forward_kernels.cu` | `/tmp/ces_task001_remote/build-release-sm75/forward_kernels_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/kernels/forward_kernels_test.cu:209: static_cast<double>(actual) expected [0] got [2.53153] tolerance [3.98023e-06] reason [docs/numerical-analysis.md combined_allowance]` / `[FAIL] forward_kernels_test: 47 of 280 checks failed` |
 | Route `KernelVariant::naive` to `launch_block_online_forward_kernel` in `dispatch_forward` | `dispatch/dispatch.cu` | `/tmp/ces_task001_remote/build-release-sm75/dispatch_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/dispatch/dispatch_test.cu:245: static_cast<double>(actual_losses[idx]) expected [5.4824] got [-999] tolerance [6.24101e-06] reason [docs/numerical-analysis.md combined_allowance]` / `[FAIL] dispatch_test: 278 of 879 checks failed` |
 
+## Host benchmark runner and CLI baseline (Task 002)
+
+Date: 2026-12-20
+Provider: Kaggle free GPU (`okaforkosisochukwujp/ces-task-002-v1`, version 1,
+private script kernel)
+Device: GPU 0, `Tesla T4`, compute capability `7.5` (`sm_75`), driver
+`580.178.04`, CUDA runtime `13000`, CUDA toolkit `13.0, V13.0.88`
+Remote toolchain: CMake `3.31.10`, GCC `13.3.0`, `compute-sanitizer 2025.3.1.0`
+Source snapshot SHA-256:
+`588f9e7580fb71e5dca923bd112e4f8f5f568f50aceb61793eb05fbe5d1cd2ef`
+
+Build and test commands (inside `/tmp/ces_task002_remote`):
+
+    /usr/local/bin/cmake -S /tmp/ces_task002_remote/src -B /tmp/ces_task002_remote/build-release-sm75 -DCMAKE_BUILD_TYPE=Release -DCROSS_ENTROPY_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75
+    /usr/local/bin/cmake --build /tmp/ces_task002_remote/build-release-sm75 -j
+    /usr/local/bin/ctest --test-dir /tmp/ces_task002_remote/build-release-sm75 --output-on-failure
+
+Result: 14 of 14 CTest tests passed (0 warnings, 0 errors):
+
+    [OK] cuda_support_test: 98 checks passed
+    [OK] device_buffer_test: 1081 checks passed
+    [OK] forward_kernels_test: 280 checks passed
+    [OK] dispatch_test: 879 checks passed
+    [OK] benchmark_runner_test: 35 checks passed
+    [OK] cli_e2e_test: 6 checks passed
+
+Sanitizers on `benchmark_runner_test`:
+
+    /usr/local/cuda/bin/compute-sanitizer --tool memcheck --error-exitcode=1 /tmp/ces_task002_remote/build-release-sm75/benchmark_runner_test
+    # exit 0: ERROR SUMMARY: 0 errors
+
+    /usr/local/cuda/bin/compute-sanitizer --tool racecheck --error-exitcode=1 /tmp/ces_task002_remote/build-release-sm75/benchmark_runner_test
+    # exit 0: RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+
+## Host benchmark runner and CLI mutation results (Task 002)
+
+Each mutation was applied inside the isolated remote copy at
+`/tmp/ces_task002_remote/src`, rebuilt incrementally in Release mode for
+`sm_75`, executed on Tesla T4 device 0, and restored from original bytes.
+`source_restored_verified: True`; final unmutated `ctest` passed 14 of 14 tests.
+
+| Mutation | File | Command | Exit | First failure lines |
+| --- | --- | --- | --- | --- |
+| Return unquoted string in `escape_csv_field` | `host_api/benchmark_report.cpp` | `/tmp/ces_task002_remote/build-release-sm75/benchmark_report_test` | 1 | `[FAIL] /tmp/ces_task002_remote/src/tests/host_api/benchmark_report_test.cpp:71: escape_csv_field("A,B") expected ["A,B"] got [A,B]` / `[FAIL] benchmark_report_test: 4 of 44 checks failed` |
+| Replace `sizeof(float)` with `1.0` in `compute_logical_bandwidth_gbps` | `host_api/benchmark_report.cpp` | `/tmp/ces_task002_remote/build-release-sm75/benchmark_report_test` | 1 | `[FAIL] /tmp/ces_task002_remote/src/tests/host_api/benchmark_report_test.cpp:102: gbps expected [262.144] got [65.536] tolerance [1e-09] reason [exact arithmetic formula]` / `[FAIL] benchmark_report_test: 1 of 44 checks failed` |
+| Disable row-mismatch throw in `verify_row_losses` | `host_api/benchmark_report.cpp` | `/tmp/ces_task002_remote/build-release-sm75/benchmark_runner_test` | 1 | `[FAIL] /tmp/ces_task002_remote/src/tests/host_api/benchmark_runner_test.cu:202: caught is false` / `[FAIL] benchmark_runner_test: 1 of 33 checks failed` |
+| Force `verification_passed = false` in `run_benchmark` | `host_api/benchmark_runner.cu` | `/tmp/ces_task002_remote/build-release-sm75/benchmark_runner_test` | 1 | `[FAIL] /tmp/ces_task002_remote/src/tests/host_api/benchmark_runner_test.cu:69: verified.verification_passed is false` / `[FAIL] benchmark_runner_test: 2 of 35 checks failed` |
+| Return exit code 0 on `CrossEntropyError` in `host_api/main.cpp` | `host_api/main.cpp` | `/usr/bin/python3 /tmp/ces_task002_remote/src/tests/host_api/cli_e2e_test.py /tmp/ces_task002_remote/build-release-sm75/cross_entropy_bench` | 1 | `[FAIL] cli_e2e_test: invalid --rows expected exit 2, got 0` |
+
 ## Coverage limitation
 
-Benchmark timing, the CLI runner, vectorized and split-row kernels, backward
-pass, and PyTorch baselines do not exist yet. Nsight Compute counters remain
-blocked on this Kaggle GPU with `ERR_NVGPUCTRPERM` (`RmProfilingAdminOnly: 1`)
-and were not run. `compute-sanitizer` was run on `forward_kernels_test` only,
-not yet on `cuda_support_test`, `device_buffer_test`, or `dispatch_test`.
+Vectorized and split-row kernels, backward pass, and PyTorch baselines do not
+exist yet. Nsight Compute counters remain blocked on this Kaggle GPU with
+`ERR_NVGPUCTRPERM` (`RmProfilingAdminOnly: 1`) and were not run.
+`compute-sanitizer` has been run on `forward_kernels_test` (Task 001) and
+`benchmark_runner_test` (Task 002), not yet on `cuda_support_test`,
+`device_buffer_test`, or `dispatch_test`.

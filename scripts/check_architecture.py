@@ -15,17 +15,19 @@ LAYERS = {
     "memory",
     "kernels",
     "dispatch",
+    "reference",
     "host_api",
 }
 
-TEST_ROOTS = {"tests", "tests/reference"}
+TEST_ROOTS = {"tests"}
 
 ALLOWED_PRODUCTION_IMPORTS = {
     "driver": {"driver"},
     "memory": {"memory", "driver"},
     "kernels": {"kernels"},
     "dispatch": {"dispatch", "kernels", "driver"},
-    "host_api": {"host_api", "dispatch", "memory", "driver"},
+    "reference": {"reference", "driver"},
+    "host_api": {"host_api", "dispatch", "memory", "driver", "reference"},
 }
 
 SOURCE_SUFFIXES = {".c", ".cc", ".cpp", ".cu"}
@@ -73,7 +75,7 @@ def collect_sources() -> list[Path]:
 
 
 def resolve_include(source: Path, target: str) -> Path | None:
-    if target.startswith(("host_api/", "dispatch/", "kernels/", "memory/", "driver/", "tests/")):
+    if target.startswith(("host_api/", "dispatch/", "kernels/", "memory/", "driver/", "reference/", "tests/")):
         candidate = ROOT / target
     elif target.startswith(("./", "../")):
         candidate = (source.parent / target).resolve()

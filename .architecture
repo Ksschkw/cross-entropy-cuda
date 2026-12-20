@@ -5,7 +5,7 @@ mode: greenfield
 provenance: new repository; no upstream code, no vendored source, no fork
 fork_of: none
 domain: GPU/kernel (primary), ML/AI (secondary)
-license: to be confirmed by the owner before publication
+license: MIT
 primary_toolchain: C++17 host code, CUDA C++17 device code, CMake 3.28,
   GCC 13.3 locally; remote CUDA 13.0 and GCC 13.3
 target_device: Tesla T4 (two attached, device 0 used by probes), compute
@@ -18,8 +18,8 @@ benchmark_command: ./build/cross_entropy_bench [options]
 known_tolerance: see "Numerics" below
 status: remote GPU access verified on a free Kaggle T4; Nsight Compute counters
   are blocked by ERR_NVGPUCTRPERM, while Nsight Systems and compute-sanitizer
-  are available. Forward CUDA kernels and dispatch are implemented and verified
-  on the T4; the benchmark runner and CLI are next.
+  are available. Forward CUDA kernels, dispatch, benchmark runner, CLI, and the
+  first three-step optimization ladder are implemented and verified on the T4.
 
 ## Scope
 
@@ -56,8 +56,11 @@ result. The dispatch layer records which variants exist at the current commit.
 
 The production layers and their dependency direction are:
 
-    host_api/    CLI parsing, orchestration, formatting. Depends on dispatch,
-                 memory and driver. Contains no kernel arithmetic.
+    host_api/    CLI parsing, orchestration, reporting, and formatting. Depends
+                 on dispatch, memory, reference, and driver. Contains no kernel
+                 arithmetic.
+    reference/   Double-precision CPU cross-entropy oracle used by the CLI
+                 verification path and tests. Depends only on driver (errors).
     dispatch/    Kernel selection, launch geometry and stream dispatch. Depends
                  on kernels and driver. Contains no data ownership.
     kernels/     CUDA device code and its pure declarations. Depends only on
@@ -70,8 +73,7 @@ The production layers and their dependency direction are:
 
 supporting directories:
 
-    tests/       Test executables, mirroring the production tree, plus tests/
-                 reference/ for the double-precision CPU oracle.
+    tests/       Test executables, mirroring the production tree.
     scripts/     Architecture, text-hygiene, remote-run and benchmark scripts.
                  Not compiled into the binary.
     docs/        Optimization log, test-break evidence, numerical analysis and
@@ -91,10 +93,10 @@ Rules enforced by scripts/check_architecture.py:
 - scripts/ and docs/ are not imported by production code.
 - The architecture check runs in the default CTest suite.
 
-The canonical layer map in the house standard is adapted only in these ways:
-the CPU oracle lives under tests/reference/ because it is a test artifact, and
-supporting directories are listed above. Both adaptations are recorded in the
-assumption ledger.
+The canonical layer map in the house standard is adapted to include the
+reference/ production layer for the double-precision CPU verification oracle
+and the supporting directories listed above. Both adaptations are recorded in
+the assumption ledger.
 
 ## Interfaces and ownership
 
@@ -108,11 +110,18 @@ The public boundary of each layer is its header files:
 - kernels/kernels.hpp: kernel entry points and kernel argument contracts.
 - dispatch/kernel_variant.hpp: pure C++ KernelVariant enum and string
   conversion, usable by the CPU-only CLI tests without CUDA headers.
-- dispatch/dispatch.hpp: KernelVariant, DispatchOptions, dispatch_forward.
+- dispatch/dispatch.hpp: ForwardOptions, VariantMetadata, LaunchGeometry,
+  describe_kernel_variant, select_forward_launch_geometry, dispatch_forward,
+  dispatch_forward_for_batch.
+- reference/cpu_reference.hpp: CpuReferenceResult, compute_cpu_reference.
 - host_api/benchmark_options.hpp: validated options shared by CLI and runner.
 - host_api/cli.hpp: parse_benchmark_options.
 - host_api/benchmark_input.hpp: deterministic benchmark input generation,
   valid-row counting and boundary validation.
+- host_api/benchmark_report.hpp: BenchmarkResult, VerificationMetrics,
+  escape_csv_field, compute_logical_bandwidth_gbps, verify_row_losses,
+  format_benchmark_text, format_benchmark_csv_header,
+  format_benchmark_csv_row, format_benchmark_csv, write_benchmark_csv.
 - host_api/benchmark_runner.hpp: run_benchmark.
 
 Ownership:
@@ -332,8 +341,8 @@ change credentials, stop and ask the owner.
 The repository is written from first principles. Public references used for
 verification and comparison are recorded in docs/references.md. General
 techniques such as online softmax and warp reductions are attributed where
-used; no source code is copied without a license record. The CPU oracle is
-written in tests/reference/ and is not a vendor implementation.
+used; no source code is copied without a license record. The CPU oracle lives
+in reference/ and is not a vendor implementation.
 
 ## Change procedure
 

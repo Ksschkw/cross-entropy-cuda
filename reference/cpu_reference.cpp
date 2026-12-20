@@ -1,4 +1,4 @@
-#include "tests/reference/cpu_reference.hpp"
+#include "reference/cpu_reference.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -9,7 +9,7 @@
 
 #include "driver/errors.hpp"
 
-namespace cross_entropy::test {
+namespace cross_entropy {
 
 namespace {
 
@@ -143,4 +143,4 @@ CpuReferenceResult compute_cpu_reference(
     return result;
 }
 
-}  // namespace cross_entropy::test
+}  // namespace cross_entropy

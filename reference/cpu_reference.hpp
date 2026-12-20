@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace cross_entropy::test {
+namespace cross_entropy {
 
 struct CpuReferenceResult {
     std::vector<double> row_losses;
@@ -11,9 +11,10 @@ struct CpuReferenceResult {
     std::int64_t valid_row_count = 0;
 };
 
-// Test oracle for the fused softmax cross-entropy definition. It validates
-// shapes, labels and finiteness, computes each valid row in double precision,
-// and throws CrossEntropyError on an invalid input or zero valid rows.
+// Double-precision CPU oracle for the fused softmax cross-entropy definition.
+// Validates shapes, labels and finiteness, computes each valid row in double
+// precision, and throws CrossEntropyError on an invalid input or zero valid
+// rows.
 CpuReferenceResult compute_cpu_reference(
     const std::vector<float>& logits,
     const std::vector<std::int32_t>& labels,
@@ -22,4 +23,4 @@ CpuReferenceResult compute_cpu_reference(
     std::int32_t ignore_index
 );
 
-}  // namespace cross_entropy::test
+}  // namespace cross_entropy

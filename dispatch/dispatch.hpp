@@ -52,6 +52,12 @@ LaunchGeometry select_forward_launch_geometry(
 );
 
 // Validates pointers, dimensions, overflow, and variant; launches the selected
+// kernel on options.stream; does NOT call cudaGetLastError(). Intended only
+// for timed batch loops where the caller must call check_cuda_launch() once
+// after the batch completes. Does not allocate or own any device memory.
+LaunchGeometry dispatch_forward_for_batch(const ForwardOptions& options);
+
+// Validates pointers, dimensions, overflow, and variant; launches the selected
 // kernel on options.stream; checks launch errors with typed context. Does not
 // allocate or own any device memory.
 LaunchGeometry dispatch_forward(const ForwardOptions& options);

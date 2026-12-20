@@ -74,9 +74,25 @@ target_link_libraries(
         cross_entropy_warnings
 )
 
+add_library(cross_entropy_reference STATIC reference/cpu_reference.cpp)
+target_link_libraries(
+    cross_entropy_reference
+    PUBLIC
+        cross_entropy_errors
+        cross_entropy_warnings
+)
+
 add_library(cross_entropy_input STATIC host_api/benchmark_input.cpp)
 target_link_libraries(
     cross_entropy_input
+    PUBLIC
+        cross_entropy_errors
+        cross_entropy_warnings
+)
+
+add_library(cross_entropy_report STATIC host_api/benchmark_report.cpp)
+target_link_libraries(
+    cross_entropy_report
     PUBLIC
         cross_entropy_errors
         cross_entropy_warnings
@@ -116,6 +132,30 @@ if(CROSS_ENTROPY_ENABLE_CUDA)
             cross_entropy_warnings
             CUDA::cudart
     )
+
+    add_library(
+        cross_entropy_runner
+        STATIC
+            host_api/benchmark_runner.cu
+    )
+    target_link_libraries(
+        cross_entropy_runner
+        PUBLIC
+            cross_entropy_cuda
+            cross_entropy_input
+            cross_entropy_reference
+            cross_entropy_report
+            cross_entropy_warnings
+    )
+
+    add_executable(cross_entropy_bench host_api/main.cpp)
+    target_link_libraries(
+        cross_entropy_bench
+        PRIVATE
+            cross_entropy_cli
+            cross_entropy_runner
+            cross_entropy_warnings
+    )
 endif()
 
 include(CTest)
@@ -126,9 +166,8 @@ if(BUILD_TESTING)
     add_executable(
         cpu_reference_test
         tests/reference/cpu_reference_test.cpp
-        tests/reference/cpu_reference.cpp
     )
-    target_link_libraries(cpu_reference_test PRIVATE cross_entropy_errors)
+    target_link_libraries(cpu_reference_test PRIVATE cross_entropy_reference)
     add_test(NAME cpu_reference_test COMMAND cpu_reference_test)
     set_tests_properties(cpu_reference_test PROPERTIES LABELS "cpu;unit")
 
@@ -165,6 +204,18 @@ if(BUILD_TESTING)
     add_test(NAME benchmark_input_test COMMAND benchmark_input_test)
     set_tests_properties(benchmark_input_test PROPERTIES LABELS "cpu;unit")
 
+    add_executable(
+        benchmark_report_test
+        tests/host_api/benchmark_report_test.cpp
+    )
+    target_link_libraries(
+        benchmark_report_test
+        PRIVATE
+            cross_entropy_report
+    )
+    add_test(NAME benchmark_report_test COMMAND benchmark_report_test)
+    set_tests_properties(benchmark_report_test PROPERTIES LABELS "cpu;unit")
+
     add_test(
         NAME architecture_check
         COMMAND
@@ -195,19 +246,48 @@ if(BUILD_TESTING)
         add_executable(
             forward_kernels_test
             tests/kernels/forward_kernels_test.cu
-            tests/reference/cpu_reference.cpp
         )
-        target_link_libraries(forward_kernels_test PRIVATE cross_entropy_cuda)
+        target_link_libraries(
+            forward_kernels_test
+            PRIVATE
+                cross_entropy_cuda
+                cross_entropy_reference
+        )
         add_test(NAME forward_kernels_test COMMAND forward_kernels_test)
         set_tests_properties(forward_kernels_test PROPERTIES LABELS "gpu;unit")
 
         add_executable(
             dispatch_test
             tests/dispatch/dispatch_test.cu
-            tests/reference/cpu_reference.cpp
         )
-        target_link_libraries(dispatch_test PRIVATE cross_entropy_cuda)
+        target_link_libraries(
+            dispatch_test
+            PRIVATE
+                cross_entropy_cuda
+                cross_entropy_reference
+        )
         add_test(NAME dispatch_test COMMAND dispatch_test)
         set_tests_properties(dispatch_test PROPERTIES LABELS "gpu;unit")
+
+        add_executable(
+            benchmark_runner_test
+            tests/host_api/benchmark_runner_test.cu
+        )
+        target_link_libraries(
+            benchmark_runner_test
+            PRIVATE
+                cross_entropy_runner
+        )
+        add_test(NAME benchmark_runner_test COMMAND benchmark_runner_test)
+        set_tests_properties(benchmark_runner_test PROPERTIES LABELS "gpu;unit")
+
+        add_test(
+            NAME cli_e2e_test
+            COMMAND
+                Python3::Interpreter
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/host_api/cli_e2e_test.py
+                $<TARGET_FILE:cross_entropy_bench>
+        )
+        set_tests_properties(cli_e2e_test PROPERTIES LABELS "gpu;e2e")
     endif()
 endif()

@@ -9,7 +9,7 @@
 #include "driver/cuda_support.hpp"
 #include "driver/errors.hpp"
 #include "memory/device_buffer.hpp"
-#include "tests/reference/cpu_reference.hpp"
+#include "reference/cpu_reference.hpp"
 #include "tests/support/test_harness.hpp"
 
 namespace {
@@ -166,8 +166,8 @@ void test_dispatch_all_variants(cross_entropy::test::TestRunner& runner) {
     using cross_entropy::KernelVariant;
     using cross_entropy::LaunchGeometry;
     using cross_entropy::dispatch_forward;
-    using cross_entropy::test::CpuReferenceResult;
-    using cross_entropy::test::compute_cpu_reference;
+    using cross_entropy::CpuReferenceResult;
+    using cross_entropy::compute_cpu_reference;
 
     // 257 rows ensures naive uses 2 blocks while block_* uses 257 blocks.
     // A naive -> block_* mis-dispatch leaves rows 2..256 at the sentinel value.
