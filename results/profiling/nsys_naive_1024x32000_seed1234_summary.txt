@@ -1,0 +1,181 @@
+kernel=naive
+device_name=Tesla T4
+compute_capability=7.5
+driver_version=13000
+runtime_version=13000
+shape=1024x32000
+seed=1234
+ignored_rows=0
+ignore_index=-100
+valid_row_count=1024
+warmup_iterations=1
+measured_iterations=3
+trial_count=1
+launch_geometry=4x256
+median_kernel_time_ms=18.929398
+min_kernel_time_ms=18.929398
+max_kernel_time_ms=18.929398
+logical_bandwidth_gbps=6.924
+verify_enabled=false
+verification_status=not_run
+reference_mean_loss=0
+measured_mean_loss=12.2477865
+max_abs_row_error=0.000000e+00
+mean_abs_error=0.000000e+00
+Collecting data...
+Generating '/tmp/nsys-report-a6c9.qdstrm'
+
+[1/6] [0%                          ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [0%                          ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [=========43%                ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [============54%             ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [===============65%          ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [===============67%          ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [================69%         ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [================70%         ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [=================72%        ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [=================74%        ] naive_1024x32000_seed1234.nsys-rep
+[1/6] [========================100%] naive_1024x32000_seed1234.nsys-rep
+[1/6] [========================100%] naive_1024x32000_seed1234.nsys-rep
+
+[2/6] [0%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [1%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [2%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [3%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [4%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [5%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [6%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [7%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [8%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [9%                          ] naive_1024x32000_seed1234.sqlite
+[2/6] [10%                         ] naive_1024x32000_seed1234.sqlite
+[2/6] [11%                         ] naive_1024x32000_seed1234.sqlite
+[2/6] [12%                         ] naive_1024x32000_seed1234.sqlite
+[2/6] [13%                         ] naive_1024x32000_seed1234.sqlite
+[2/6] [=15%                        ] naive_1024x32000_seed1234.sqlite
+[2/6] [=16%                        ] naive_1024x32000_seed1234.sqlite
+[2/6] [=17%                        ] naive_1024x32000_seed1234.sqlite
+[2/6] [==18%                       ] naive_1024x32000_seed1234.sqlite
+[2/6] [==19%                       ] naive_1024x32000_seed1234.sqlite
+[2/6] [==20%                       ] naive_1024x32000_seed1234.sqlite
+[2/6] [==21%                       ] naive_1024x32000_seed1234.sqlite
+[2/6] [===22%                      ] naive_1024x32000_seed1234.sqlite
+[2/6] [===23%                      ] naive_1024x32000_seed1234.sqlite
+[2/6] [===24%                      ] naive_1024x32000_seed1234.sqlite
+[2/6] [====25%                     ] naive_1024x32000_seed1234.sqlite
+[2/6] [====26%                     ] naive_1024x32000_seed1234.sqlite
+[2/6] [====27%                     ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====29%                    ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====30%                    ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====31%                    ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====32%                    ] naive_1024x32000_seed1234.sqlite
+[2/6] [======33%                   ] naive_1024x32000_seed1234.sqlite
+[2/6] [======34%                   ] naive_1024x32000_seed1234.sqlite
+[2/6] [======35%                   ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======36%                  ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======37%                  ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======38%                  ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======39%                  ] naive_1024x32000_seed1234.sqlite
+[2/6] [========40%                 ] naive_1024x32000_seed1234.sqlite
+[2/6] [========41%                 ] naive_1024x32000_seed1234.sqlite
+[2/6] [=========43%                ] naive_1024x32000_seed1234.sqlite
+[2/6] [=========44%                ] naive_1024x32000_seed1234.sqlite
+[2/6] [=========45%                ] naive_1024x32000_seed1234.sqlite
+[2/6] [=========46%                ] naive_1024x32000_seed1234.sqlite
+[2/6] [==========47%               ] naive_1024x32000_seed1234.sqlite
+[2/6] [==========48%               ] naive_1024x32000_seed1234.sqlite
+[2/6] [==========49%               ] naive_1024x32000_seed1234.sqlite
+[2/6] [===========50%              ] naive_1024x32000_seed1234.sqlite
+[2/6] [===========51%              ] naive_1024x32000_seed1234.sqlite
+[2/6] [===========52%              ] naive_1024x32000_seed1234.sqlite
+[2/6] [===========53%              ] naive_1024x32000_seed1234.sqlite
+[2/6] [============54%             ] naive_1024x32000_seed1234.sqlite
+[2/6] [============55%             ] naive_1024x32000_seed1234.sqlite
+[2/6] [============56%             ] naive_1024x32000_seed1234.sqlite
+[2/6] [=============58%            ] naive_1024x32000_seed1234.sqlite
+[2/6] [=============59%            ] naive_1024x32000_seed1234.sqlite
+[2/6] [=============60%            ] naive_1024x32000_seed1234.sqlite
+[2/6] [==============61%           ] naive_1024x32000_seed1234.sqlite
+[2/6] [==============62%           ] naive_1024x32000_seed1234.sqlite
+[2/6] [==============63%           ] naive_1024x32000_seed1234.sqlite
+[2/6] [==============64%           ] naive_1024x32000_seed1234.sqlite
+[2/6] [===============65%          ] naive_1024x32000_seed1234.sqlite
+[2/6] [===============66%          ] naive_1024x32000_seed1234.sqlite
+[2/6] [===============67%          ] naive_1024x32000_seed1234.sqlite
+[2/6] [================68%         ] naive_1024x32000_seed1234.sqlite
+[2/6] [================69%         ] naive_1024x32000_seed1234.sqlite
+[2/6] [================70%         ] naive_1024x32000_seed1234.sqlite
+[2/6] [=================72%        ] naive_1024x32000_seed1234.sqlite
+[2/6] [=================73%        ] naive_1024x32000_seed1234.sqlite
+[2/6] [=================74%        ] naive_1024x32000_seed1234.sqlite
+[2/6] [==================75%       ] naive_1024x32000_seed1234.sqlite
+[2/6] [==================76%       ] naive_1024x32000_seed1234.sqlite
+[2/6] [==================77%       ] naive_1024x32000_seed1234.sqlite
+[2/6] [==================78%       ] naive_1024x32000_seed1234.sqlite
+[2/6] [===================79%      ] naive_1024x32000_seed1234.sqlite
+[2/6] [===================80%      ] naive_1024x32000_seed1234.sqlite
+[2/6] [===================81%      ] naive_1024x32000_seed1234.sqlite
+[2/6] [===================82%      ] naive_1024x32000_seed1234.sqlite
+[2/6] [====================83%     ] naive_1024x32000_seed1234.sqlite
+[2/6] [====================84%     ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====================86%    ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====================87%    ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====================88%    ] naive_1024x32000_seed1234.sqlite
+[2/6] [=====================89%    ] naive_1024x32000_seed1234.sqlite
+[2/6] [======================90%   ] naive_1024x32000_seed1234.sqlite
+[2/6] [======================91%   ] naive_1024x32000_seed1234.sqlite
+[2/6] [======================92%   ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======================93%  ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======================94%  ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======================95%  ] naive_1024x32000_seed1234.sqlite
+[2/6] [=======================96%  ] naive_1024x32000_seed1234.sqlite
+[2/6] [========================97% ] naive_1024x32000_seed1234.sqlite
+[2/6] [========================98% ] naive_1024x32000_seed1234.sqlite
+[2/6] [========================100%] naive_1024x32000_seed1234.sqlite
+[2/6] [========================100%] naive_1024x32000_seed1234.sqlite
+[3/6] Executing 'cuda_api_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)     Min (ns)    Max (ns)   StdDev (ns)                Name             
+ --------  ---------------  ---------  ------------  ------------  ----------  ----------  ------------  ------------------------------
+     50.3       56,712,279          1  56,712,279.0  56,712,279.0  56,712,279  56,712,279           0.0  cudaEventSynchronize          
+     25.1       28,334,626          3   9,444,875.3      49,713.0      21,149  28,263,764  16,297,641.9  cudaMemcpyAsync               
+     16.7       18,858,080          3   6,286,026.7      38,168.0       4,300  18,815,612  10,850,952.4  cudaStreamSynchronize         
+      2.5        2,783,832          1   2,783,832.0   2,783,832.0   2,783,832   2,783,832           0.0  cuLibraryLoadData             
+      1.6        1,858,240          3     619,413.3     129,062.0       5,494   1,723,684     958,320.2  cudaMalloc                    
+      1.1        1,293,698          4     323,424.5      21,905.5       7,341   1,242,546     612,871.4  cudaLaunchKernel              
+      0.8          916,433          2     458,216.5     458,216.5       5,028     911,405     640,905.3  cudaEventRecord               
+      0.7          840,916          1     840,916.0     840,916.0     840,916     840,916           0.0  cudaStreamCreateWithFlags     
+      0.5          596,650          3     198,883.3     221,801.0      21,080     353,769     167,524.3  cudaFree                      
+      0.5          509,857          4     127,464.3         571.5         180     508,534     254,046.7  cuKernelGetName               
+      0.0           15,415          1      15,415.0      15,415.0      15,415      15,415           0.0  cudaStreamDestroy             
+      0.0           13,801          2       6,900.5       6,900.5         743      13,058       8,708.0  cudaEventCreateWithFlags      
+      0.0            4,641          2       2,320.5       2,320.5       1,315       3,326       1,422.0  cudaEventDestroy              
+      0.0              837          1         837.0         837.0         837         837           0.0  cuModuleGetLoadingMode        
+      0.0              448          1         448.0         448.0         448         448           0.0  cuLibraryGetKernel            
+      0.0              319          1         319.0         319.0         319         319           0.0  cudaGetDeviceProperties_v12000
+
+[4/6] Executing 'cuda_gpu_kern_sum' stats report
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)      Med (ns)     Min (ns)    Max (ns)   StdDev (ns)                                                 Name                                               
+ --------  ---------------  ---------  ------------  ------------  ----------  ----------  -----------  --------------------------------------------------------------------------------------------------
+    100.0       75,543,200          4  18,885,800.0  18,855,552.5  18,811,010  19,021,085     92,603.3  cross_entropy::kernels::naive_forward_kernel(const float *, const int *, float *, long, long, int)
+
+[5/6] Executing 'cuda_gpu_mem_time_sum' stats report
+
+ Time (%)  Total Time (ns)  Count    Avg (ns)      Med (ns)    Min (ns)   Max (ns)   StdDev (ns)            Operation          
+ --------  ---------------  -----  ------------  ------------  --------  ----------  ------------  ----------------------------
+    100.0       28,080,341      2  14,040,170.5  14,040,170.5       992  28,079,349  19,854,396.6  [CUDA memcpy Host-to-Device]
+      0.0            2,304      1       2,304.0       2,304.0     2,304       2,304           0.0  [CUDA memcpy Device-to-Host]
+
+[6/6] Executing 'cuda_gpu_mem_size_sum' stats report
+
+ Total (MB)  Count  Avg (MB)  Med (MB)  Min (MB)  Max (MB)  StdDev (MB)           Operation          
+ ----------  -----  --------  --------  --------  --------  -----------  ----------------------------
+    131.076      2    65.538    65.538     0.004   131.072       92.679  [CUDA memcpy Host-to-Device]
+      0.004      1     0.004     0.004     0.004     0.004        0.000  [CUDA memcpy Device-to-Host]
+
+Generated:
+	/tmp/ces_task003_remote/nsys_reports/naive_1024x32000_seed1234.nsys-rep
+	/tmp/ces_task003_remote/nsys_reports/naive_1024x32000_seed1234.sqlite
+
+[STDERR]

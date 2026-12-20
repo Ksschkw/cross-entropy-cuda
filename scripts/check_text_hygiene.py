@@ -33,6 +33,7 @@ TEXT_SUFFIXES = {
     ".cu",
     ".cuh",
     ".cmake",
+    ".csv",
     ".py",
     ".sh",
     ".json",

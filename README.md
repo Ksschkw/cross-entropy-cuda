@@ -21,9 +21,9 @@ and does not vendor another repository's code. PyTorch is not a runtime
 dependency.
 
 **Status:** the forward kernel ladder (naive, block two-pass, block online) is
-implemented and verified on a Tesla T4. Vectorized loads, block-size tuning,
-split-row kernels, Nsight Systems kernel profiling, the backward pass and a
-PyTorch baseline are the next steps.
+implemented, verified, and Nsight Systems profiled on a Tesla T4. Vectorized
+loads, block-size tuning, split-row kernels, the backward pass and a PyTorch
+baseline are the next steps.
 
 **Last verified:** 2026-12-20 on a free Kaggle Tesla T4 (sm_75), CUDA 13.0,
 driver 580.178.04.
@@ -95,10 +95,13 @@ at 1024 rows and 2.63x at 4096 rows. Switching from two-pass to online adds
 1.64x and 1.31x respectively. The step-by-step reasoning, including what did
 not change, is in [docs/optimization-log.md](docs/optimization-log.md).
 
-One result is left open rather than explained away: block_online reports
-lower logical bandwidth at 4096 rows than at 1024 rows. The current data
-cannot distinguish clock behavior, scheduling, or memory-system effects. The
-next profiling pass will measure that rather than guess.
+One result from the initial 3-trial sweep looked lower for `block_online` at
+4096 rows (`173.7 GB/s`) than at 1024 rows (`220.9 GB/s`). A controlled
+10-trial forward/reverse repeat in [docs/profiling.md](docs/profiling.md)
+reversed that ordering (`201.8 GB/s` at 4096 rows vs `185.2-193.3 GB/s` at 1024
+rows) while showing discrete ~14-19% trial swings across both shapes. The
+underlying cause of those trial swings remains unresolved without intra-run
+clock telemetry or hardware counters.
 
 ## Correctness and numerical contract
 
@@ -147,10 +150,11 @@ The free Kaggle T4 has `RmProfilingAdminOnly: 1` on the host driver. Nsight
 Compute 2025.3.1.0 is installed but counter collection fails with
 `ERR_NVGPUCTRPERM`. No Nsight Compute metric is claimed.
 
-Nsight Systems 2025.3.1.0 and compute-sanitizer 2025.3.1.0 are available. The
-access probe profiled a vector-add kernel with Nsight Systems; kernel-level
-Nsight Systems profiling of this benchmark is the next profiling task. The
-measurements above come from CUDA events, so they do not require those counters.
+Nsight Systems 2025.3.1.0 and compute-sanitizer 2025.3.1.0 are available.
+All six kernel-level Nsight Systems profiles (3 variants x 2 shapes) and a
+controlled forward/reverse timing-variance experiment are documented in
+[docs/profiling.md](docs/profiling.md). The measurements above come from CUDA
+events, so they do not require Nsight Compute counters.
 
 The complete probed environment is in
 [results/environment/kaggle_t4_preflight.md](results/environment/kaggle_t4_preflight.md)
@@ -232,6 +236,7 @@ results/      environment probe, benchmark CSVs and (ignored) raw profiler files
 - [Toolchain and target](toolchain.txt)
 - [Implementation plan](docs/v0.1-implementation-plan.md)
 - [Optimization log](docs/optimization-log.md)
+- [Profiling evidence](docs/profiling.md)
 - [Numerical analysis](docs/numerical-analysis.md)
 - [Test-break evidence](docs/test-break-evidence.md)
 - [Environment probe](results/environment/kaggle_t4_preflight.md)
@@ -244,15 +249,17 @@ results/      environment probe, benchmark CSVs and (ignored) raw profiler files
 - No PyTorch or Triton baseline yet; comparisons are within this kernel family
   on the T4.
 - No vectorized `float4` loads, block-size sweep or split-row variant yet.
-- No kernel-level Nsight Systems timeline committed yet; Nsight Compute
-  counters are blocked on this provider.
+- Nsight Systems kernel summaries and a controlled variance check now exist
+  ([docs/profiling.md](docs/profiling.md)); Nsight Compute counters remain
+  blocked on this provider, and the cause of the observed ~14-19% trial-to-trial
+  timing swings is still unresolved.
 - The scalar mean is reduced on the host, not in a second GPU kernel.
 - Only device 0 on a two-T4 Kaggle allocation has been exercised.
 - compute-sanitizer has run on the kernel test and benchmark-runner test, not
   on every GPU test executable.
 
 The next steps are: block-size and vectorized-load experiments, a split-row
-variant for long rows and small batches, an Nsight Systems timeline, a
+variant for long rows and small batches, per-trial timing/clock logging, a
 backward-pass kernel, and a PyTorch cross-entropy comparison on the same GPU.
 Every step will keep the same verification and evidence requirements.
 
