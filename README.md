@@ -188,6 +188,12 @@ Run one benchmark:
   --csv results/benchmarks/block_online_1024x32000_seed1234.csv
 ```
 
+To reproduce all six initial rows in this README on a GPU host:
+
+```bash
+scripts/run_benchmark_sweep.sh
+```
+
 Variants: `naive`, `block_two_pass`, `block_online`. `--verify` is the default;
 `--no-verify` skips the CPU oracle comparison for a timing-only run. Without
 `--csv`, the result is printed as text. The CLI uses CUDA device 0.
