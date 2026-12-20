@@ -1,0 +1,46 @@
+# Toolchain and target record
+#
+# Captured from the project environment and the Kaggle access probe on
+# 2026-12-20. The remote CMake version is still pending the first CUDA build.
+
+[local]
+os: Linux Mint 22.3 (Ubuntu 24.04 base), kernel 7.0.0-44-generic
+cpu: Intel Core i7-4600U (4 logical CPUs)
+gpu: Intel HD Graphics 4400 (not used for project results)
+cuda: not installed
+gcc: 13.3.0
+cmake: 3.28.3
+python: 3.12.3
+kaggle_cli: 2.2.5
+
+[remote_kaggle]
+provider: Kaggle free GPU
+kernel: okaforkosisochukwujp/ces-gpu-probe-v1 (private; probe only)
+gpus_attached: 2 x Tesla T4
+device_used_for_probe: GPU 0 (PCI 00000000:00:04.0)
+compute_capability: 7.5
+target_cuda_arch: sm_75
+global_memory_bytes: 15636037632
+sm_count: 40
+warp_size: 32
+driver: 580.178.04
+cuda_runtime: 13000
+cuda_toolkit: 13.0, V13.0.88
+host_gcc: 13.3.0
+host_os: Linux 6.18.55+ x86_64 (Kaggle container)
+cmake: pending first CUDA build
+nsys: 2025.3.1.0
+ncu: 2025.3.1.0 (installed; counters blocked by ERR_NVGPUCTRPERM)
+compute_sanitizer: 2025.3.1.0
+profiling_permission: RmProfilingAdminOnly=1 on the host driver
+
+[build_flags]
+cmake_build_type: Release
+cxx_standard: 17
+cuda_standard: 17
+cuda_architectures: 75
+cpu_sanitizers: ASan + UBSan for CPU-only test builds
+
+[state]
+no_cuda_project_sources_built_yet: true
+no_gpu_benchmark_claims_yet: true

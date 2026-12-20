@@ -6,16 +6,19 @@ provenance: new repository; no upstream code, no vendored source, no fork
 fork_of: none
 domain: GPU/kernel (primary), ML/AI (secondary)
 license: to be confirmed by the owner before publication
-primary_toolchain: C++17 host code, CUDA C++17 device code, CMake 3.28, GCC 13.3
-target_device: NVIDIA GPU available through a free remote notebook provider;
-  exact device, driver, CUDA toolkit and compute capability are recorded in
-  toolchain.txt after the access probe
+primary_toolchain: C++17 host code, CUDA C++17 device code, CMake 3.28,
+  GCC 13.3 locally; remote CUDA 13.0 and GCC 13.3
+target_device: Tesla T4 (two attached, device 0 used by probes), compute
+  capability 7.5, 15360 MiB, driver 580.178.04, CUDA runtime 13000; exact
+  versions are recorded in toolchain.txt
 composition_root: host_api/main.cpp
 architecture_check_command: python3 scripts/check_architecture.py
 test_command: ctest --test-dir build --output-on-failure
 benchmark_command: ./build/cross_entropy_bench [options]
 known_tolerance: see "Numerics" below
-status: phase 0; remote GPU access and Nsight counter permission are not yet verified
+status: remote GPU access verified on a free Kaggle T4; Nsight Compute counters
+  are blocked by ERR_NVGPUCTRPERM, while Nsight Systems and compute-sanitizer
+  are available. CUDA project layers are not implemented yet.
 
 ## Scope
 
@@ -219,9 +222,9 @@ Compile-time option:
   does not disable any input validation.
 
 The CUDA architecture is explicit; auto-detection is not used for reported
-results. The first target is the compute capability reported by the GPU probe.
-The selected architecture, CUDA toolkit and compiler versions are written to
-toolchain.txt. There are no runtime environment-variable flags.
+results. The target is compute capability 7.5 (sm_75) on the verified remote
+GPU. The selected architecture, CUDA toolkit and compiler versions are written
+to toolchain.txt. There are no runtime environment-variable flags.
 
 ## Benchmark protocol
 
@@ -306,11 +309,13 @@ The benchmark prints shape, variant, device, launch geometry, verification
 error, timing summary and logical bandwidth with units. Results are saved as CSV
 and accompanied by commit, hardware, driver, CUDA toolkit and command.
 
-Nsight Compute is used only if the remote GPU grants performance-counter
-permission. The project records the exact error if it does not. Nsight Systems
-timeline data and CUDA-event timings remain usable without counter permission.
-Profiler claims must name the metric, the GPU and the command that produced it.
-Raw profiler captures are not committed; small CSV summaries are.
+Nsight Compute was tested during the access probe and failed with
+ERR_NVGPUCTRPERM (RmProfilingAdminOnly: 1 on the remote driver). It is not used
+for reported results unless a later environment grants permission. Nsight
+Systems and CUDA-event timings are available; compute-sanitizer version
+2025.3.1.0 is available for memory and race checks. Profiler claims must name
+the metric, the GPU and the command that produced it. Raw profiler captures are
+not committed; small CSV summaries are.
 
 ## Security and critical actions
 
