@@ -53,7 +53,9 @@ target_compile_options(
         $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
         $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>
         $<$<COMPILE_LANGUAGE:CXX>:-Werror>
-        $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra,-Wpedantic,-Werror>
+        # Omit -Wpedantic for CUDA host passes because nvcc emits GNU-style
+        # line directives in generated cudafe1 stub files.
+        $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-Wall,-Wextra,-Werror>
 )
 
 add_library(cross_entropy_errors STATIC driver/errors.cpp)
@@ -91,6 +93,28 @@ if(CROSS_ENTROPY_CPU_SANITIZERS)
         cross_entropy_errors
         PUBLIC
             -fsanitize=address,undefined
+    )
+endif()
+
+if(CROSS_ENTROPY_ENABLE_CUDA)
+    add_library(
+        cross_entropy_cuda
+        STATIC
+            driver/cuda_support.cu
+            kernels/forward_kernels.cu
+            dispatch/dispatch.cu
+    )
+    target_include_directories(
+        cross_entropy_cuda
+        PUBLIC
+            ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+    target_link_libraries(
+        cross_entropy_cuda
+        PUBLIC
+            cross_entropy_errors
+            cross_entropy_warnings
+            CUDA::cudart
     )
 endif()
 
@@ -156,4 +180,34 @@ if(BUILD_TESTING)
             ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_text_hygiene.py
     )
     set_tests_properties(text_hygiene PROPERTIES LABELS "static;check")
+
+    if(CROSS_ENTROPY_ENABLE_CUDA)
+        add_executable(cuda_support_test tests/driver/cuda_support_test.cu)
+        target_link_libraries(cuda_support_test PRIVATE cross_entropy_cuda)
+        add_test(NAME cuda_support_test COMMAND cuda_support_test)
+        set_tests_properties(cuda_support_test PROPERTIES LABELS "gpu;unit")
+
+        add_executable(device_buffer_test tests/memory/device_buffer_test.cu)
+        target_link_libraries(device_buffer_test PRIVATE cross_entropy_cuda)
+        add_test(NAME device_buffer_test COMMAND device_buffer_test)
+        set_tests_properties(device_buffer_test PROPERTIES LABELS "gpu;unit")
+
+        add_executable(
+            forward_kernels_test
+            tests/kernels/forward_kernels_test.cu
+            tests/reference/cpu_reference.cpp
+        )
+        target_link_libraries(forward_kernels_test PRIVATE cross_entropy_cuda)
+        add_test(NAME forward_kernels_test COMMAND forward_kernels_test)
+        set_tests_properties(forward_kernels_test PROPERTIES LABELS "gpu;unit")
+
+        add_executable(
+            dispatch_test
+            tests/dispatch/dispatch_test.cu
+            tests/reference/cpu_reference.cpp
+        )
+        target_link_libraries(dispatch_test PRIVATE cross_entropy_cuda)
+        add_test(NAME dispatch_test COMMAND dispatch_test)
+        set_tests_properties(dispatch_test PROPERTIES LABELS "gpu;unit")
+    endif()
 endif()

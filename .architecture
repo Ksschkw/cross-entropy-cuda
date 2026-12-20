@@ -18,7 +18,8 @@ benchmark_command: ./build/cross_entropy_bench [options]
 known_tolerance: see "Numerics" below
 status: remote GPU access verified on a free Kaggle T4; Nsight Compute counters
   are blocked by ERR_NVGPUCTRPERM, while Nsight Systems and compute-sanitizer
-  are available. CUDA project layers are not implemented yet.
+  are available. Forward CUDA kernels and dispatch are implemented and verified
+  on the T4; the benchmark runner and CLI are next.
 
 ## Scope
 

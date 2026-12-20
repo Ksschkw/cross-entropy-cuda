@@ -28,7 +28,7 @@ cuda_runtime: 13000
 cuda_toolkit: 13.0, V13.0.88
 host_gcc: 13.3.0
 host_os: Linux 6.18.55+ x86_64 (Kaggle container)
-cmake: pending first CUDA build
+cmake: 3.31.10
 nsys: 2025.3.1.0
 ncu: 2025.3.1.0 (installed; counters blocked by ERR_NVGPUCTRPERM)
 compute_sanitizer: 2025.3.1.0

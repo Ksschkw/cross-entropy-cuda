@@ -82,8 +82,60 @@ A preliminary "count all labels" mutation failed to compile under `-Werror`
 (unused variable and a tautological comparison); it was replaced by the
 ignore_index + 1 mutation above and re-run.
 
+## GPU vertical-slice baseline (Task 001)
+
+Date: 2026-12-20
+Provider: Kaggle free GPU (`okaforkosisochukwujp/ces-task-001-v1`, version 2,
+private script kernel)
+Device: GPU 0, `Tesla T4`, compute capability `7.5` (`sm_75`), driver
+`580.178.04`, CUDA runtime `13000`, CUDA toolkit `13.0, V13.0.88`
+Remote toolchain: CMake `3.31.10`, GCC `13.3.0`, `compute-sanitizer 2025.3.1.0`
+Source snapshot SHA-256:
+`020046d5ee4f62c98787c83b8c4f8872565bbdd2ba091f37d1891e005ca7a595`
+
+Build and test commands (inside `/tmp/ces_task001_remote`):
+
+    /usr/local/bin/cmake -S /tmp/ces_task001_remote/src -B /tmp/ces_task001_remote/build-release-sm75 -DCMAKE_BUILD_TYPE=Release -DCROSS_ENTROPY_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75
+    /usr/local/bin/cmake --build /tmp/ces_task001_remote/build-release-sm75 -j
+    /usr/local/bin/ctest --test-dir /tmp/ces_task001_remote/build-release-sm75 --output-on-failure
+
+Result: 11 of 11 CTest tests passed (0 warnings, 0 errors):
+
+    [OK] cuda_support_test: 98 checks passed
+    [OK] device_buffer_test: 1081 checks passed
+    [OK] forward_kernels_test: 280 checks passed
+    [OK] dispatch_test: 879 checks passed
+
+Sanitizers:
+
+    /usr/local/cuda/bin/compute-sanitizer --tool memcheck --error-exitcode=1 /tmp/ces_task001_remote/build-release-sm75/forward_kernels_test
+    # exit 0: ERROR SUMMARY: 0 errors
+
+    /usr/local/cuda/bin/compute-sanitizer --tool racecheck --error-exitcode=1 /tmp/ces_task001_remote/build-release-sm75/forward_kernels_test
+    # exit 0: RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+
+## GPU mutation results (Task 001)
+
+Each mutation was applied inside the isolated remote copy at
+`/tmp/ces_task001_remote/src`, rebuilt incrementally in Release mode for
+`sm_75`, executed directly on Tesla T4 device 0, and restored from original
+bytes. The final restored source tree SHA-256 matched the unmutated extraction
+(`source_restored_verified: True`), and a final unmutated `ctest` run passed
+11 of 11 tests.
+
+| Mutation | File | Command | Exit | First failure lines |
+| --- | --- | --- | --- | --- |
+| Drop caller context in `build_cuda_error_context` | `driver/cuda_support.cu` | `/tmp/ces_task001_remote/build-release-sm75/cuda_support_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/driver/cuda_support_test.cu:53: error.context().find("synthetic_context_value=99") != std::string::npos is false` / `[FAIL] cuda_support_test: 1 of 98 checks failed` |
+| Drop `size_bytes` in `DeviceBuffer::allocate` OOM context | `memory/device_buffer.hpp` | `/tmp/ces_task001_remote/build-release-sm75/device_buffer_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/memory/device_buffer_test.cu:193: error.context().find(expected_bytes) != std::string::npos is false` / `[FAIL] device_buffer_test: 1 of 1081 checks failed` |
+| Replace `target_logit` with `0.0f` in `finalize_loss` | `kernels/forward_kernels.cu` | `/tmp/ces_task001_remote/build-release-sm75/forward_kernels_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/kernels/forward_kernels_test.cu:209: static_cast<double>(actual) expected [0] got [2.53153] tolerance [3.02656e-06] reason [docs/numerical-analysis.md combined_allowance]` / `[FAIL] forward_kernels_test: 141 of 280 checks failed` |
+| Write `1.0f` instead of `0.0f` for ignored rows in `block_online_forward_kernel` | `kernels/forward_kernels.cu` | `/tmp/ces_task001_remote/build-release-sm75/forward_kernels_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/kernels/forward_kernels_test.cu:195: actual expected [0] got [1]` / `[FAIL] forward_kernels_test: 16 of 280 checks failed` |
+| Remove `- row_maximum` in `block_two_pass_forward_kernel` exponential sum | `kernels/forward_kernels.cu` | `/tmp/ces_task001_remote/build-release-sm75/forward_kernels_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/kernels/forward_kernels_test.cu:209: static_cast<double>(actual) expected [0] got [2.53153] tolerance [3.98023e-06] reason [docs/numerical-analysis.md combined_allowance]` / `[FAIL] forward_kernels_test: 47 of 280 checks failed` |
+| Route `KernelVariant::naive` to `launch_block_online_forward_kernel` in `dispatch_forward` | `dispatch/dispatch.cu` | `/tmp/ces_task001_remote/build-release-sm75/dispatch_test` | 1 | `[FAIL] /tmp/ces_task001_remote/src/tests/dispatch/dispatch_test.cu:245: static_cast<double>(actual_losses[idx]) expected [5.4824] got [-999] tolerance [6.24101e-06] reason [docs/numerical-analysis.md combined_allowance]` / `[FAIL] dispatch_test: 278 of 879 checks failed` |
+
 ## Coverage limitation
 
-The GPU kernels, CUDA launch wrappers, benchmark timing, and compute-sanitizer
-checks do not exist yet. Their tests and break evidence are required before any
-GPU result is reported.
+Benchmark timing, the CLI runner, vectorized and split-row kernels, backward
+pass, and PyTorch baselines do not exist yet. Nsight Compute counters remain
+blocked on this Kaggle GPU with `ERR_NVGPUCTRPERM` (`RmProfilingAdminOnly: 1`)
+and were not run. `compute-sanitizer` was run on `forward_kernels_test` only,
+not yet on `cuda_support_test`, `device_buffer_test`, or `dispatch_test`.
