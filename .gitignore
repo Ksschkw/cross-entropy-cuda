@@ -18,6 +18,7 @@ results/raw/
 # Local credentials and environments
 .kaggle/
 kaggle.json
+access_token
 .env
 .venv/
 venv/

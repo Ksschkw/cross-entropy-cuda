@@ -102,6 +102,8 @@ The public boundary of each layer is its header files:
 - memory/device_buffer.hpp: owned device allocations and host-to-device and
   device-to-host transfers.
 - kernels/kernels.hpp: kernel entry points and kernel argument contracts.
+- dispatch/kernel_variant.hpp: pure C++ KernelVariant enum and string
+  conversion, usable by the CPU-only CLI tests without CUDA headers.
 - dispatch/dispatch.hpp: KernelVariant, DispatchOptions, dispatch_forward.
 - host_api/benchmark_options.hpp: validated options shared by CLI and runner.
 - host_api/cli.hpp: parse_benchmark_options.
@@ -143,10 +145,12 @@ launch. Correctness checks synchronize before copying row losses to the host.
 - The host mean is accumulated in double precision over valid rows in row order.
 - exp and log use the device library functions unless a variant explicitly
   documents a faster approximation and its measured error.
-- Finite inputs are the performance contract. NaN, +Inf, -Inf, -0.0, subnormal
-  inputs and ignored rows have explicit tests. Non-finite inputs must not cause
-  out-of-bounds access; their numeric result follows the documented reference
-  behavior and may be NaN or infinite.
+- Logits are required to be finite. The host boundary scans each logit and rejects
+  NaN, +Inf and -Inf with a typed error before upload; the kernel is never called
+  with non-finite logits. -0.0 and subnormal finite values are accepted and have
+  explicit tests. Ignored rows have explicit tests. This keeps every kernel's
+  arithmetic domain finite and removes undefined inf-minus-inf behavior from the
+  fast path.
 - Every floating-point test tolerance has a source recorded in the test and in
   docs/numerical-analysis.md. A tolerance may not be changed merely because a
   test fails. The provisional policy is an absolute and relative tolerance for
@@ -162,6 +166,7 @@ The host boundary validates before any upload or kernel launch:
   1073741824 elements (four GiB of float32 logits);
 - label_count equals row_count;
 - each label is either in [0, column_count) or equals ignore_index;
+- every logit is finite (NaN and +/-Inf are rejected);
 - ignored row count is at most row_count - 1;
 - iteration and trial counts are positive and bounded;
 - dimensions and counts fit the index type used by the kernels.
@@ -170,7 +175,8 @@ The CLI validates strings and integer conversions before constructing options.
 A failure names the option, value and accepted range. Out-of-range labels are
 rejected at the boundary; kernels do not add a per-element label bounds branch.
 
-Empty, missing, malformed and out-of-range inputs take distinct error paths.
+Empty, missing, malformed, non-finite and out-of-range inputs take distinct error
+paths.
 There is no network input, file parser, deserializer or untrusted binary format
 in this milestone. The CLI's argument parser receives bounded deterministic
 fuzz-style tests; a full file-format fuzzer is not applicable yet.
@@ -188,6 +194,7 @@ single actionable line and returns a distinct exit code.
     4  correctness verification mismatch
     5  no valid rows after ignore_index
     6  unsupported kernel variant
+    7  non-finite logit value
 
 The README repeats this table. Errors from device code are checked after every
 launch in debug and correctness paths; timed benchmark loops check the launch
@@ -236,6 +243,24 @@ toolchain.txt. There are no runtime environment-variable flags.
 - A benchmark regression gate compares the median time for the pinned shape and
   GPU against the recorded baseline. A regression above ten percent fails the
   benchmark check; the exact baseline and command are recorded with the results.
+
+Default options for the first CLI:
+
+    --kernel block_online
+    --rows 1024
+    --cols 32000
+    --seed 1234
+    --warmup 5
+    --iters 20
+    --trials 3
+    --ignored-rows 0
+    --ignore-index -100
+    --verify on by default; --no-verify turns the CPU comparison off
+    --csv <path> optional; without it the result is printed as text
+
+The CLI validates every option against the input bounds above. The first three
+implemented variants are naive, block_two_pass and block_online. Later variants
+are added only with matching tests and a new results row.
 
 ## Testing
 
