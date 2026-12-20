@@ -53,10 +53,10 @@ Examples:
 
 | Variant | column_count | Absolute allowance |
 | --- | --- | --- |
-| block_online | 32000 | 5.919e-05 |
+| block_online | 32000 | 1.876e-05 |
 | block_online | 128256 | 6.358e-05 |
-| naive | 32000 | 0.003815 |
-| naive | 128256 | 0.015294 |
+| naive | 32000 | 3.818e-03 |
+| naive | 128256 | 1.529e-02 |
 
 The larger naive allowance is a consequence of its long serial reduction, not a
 reason to ignore naive correctness. A wrong target index, wrong normalization

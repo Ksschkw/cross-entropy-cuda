@@ -30,3 +30,8 @@ __pycache__/
 .idea/
 *.swp
 .DS_Store
+
+# Internal agent prompts and task packets
+prompts/
+docs/task-*.md
+docs/preflight-*.md
